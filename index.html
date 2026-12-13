@@ -17,7 +17,8 @@ var TEAM = {
   STORE: 'lcsh_',                // tiền tố bộ nhớ trình duyệt — giữ 'lcsh_' để máy các thành viên không mất dữ liệu đang lưu
   ADMINS: ['Nhưỡng'],            // quản trị: sửa mọi thẻ, đăng Nhịp vận hành, xoá dòng gieo hạt, đổi mật khẩu, đặt ngày bắt đầu tính kỷ luật
   ADMIN_IS_MEMBER: true,         // true = quản trị cũng là thành viên (hiện ở bảng xếp hạng, báo cáo, gieo hạt)
-  DEFAULT_RING: ['Nhưỡng','Hào','Huy','Dịu','Loan','Ngân'],  // vòng ghi nhận mặc định
+  DEFAULT_RING: ['Nhưỡng','Hào','Huy','Dịu','Loan'],  // vòng mặc định khi chưa có danh sách (v2.13.6: danh sách thật sửa trong ☰ › 👥 Thành viên)
+  MEMBERS_HINT: {'Ngân': {to:'2026-12-07'}},  // v2.13.6: chỉ để điền sẵn màn 👥 Thành viên lần đầu (Ngân nghỉ từ 07/12). Lưu danh sách xong thì bỏ dòng này cũng được
   AL_SHARE: {from:'2026-11-24', first:'Huy'},  // chia sẻ kiến thức AL ở buổi 🔧 Sinh hoạt vận hành (có dòng 🎤 trên thẻ 📅); bỏ dòng này = không dùng
   LEAD_RING: {from:'2026-11-24', first:'Huy'}, // v2.13.3: Lead tuần xoay theo vòng ghi nhận từ buổi này, người đầu là first; buổi có 🎓 Coach thì Coach kiêm Lead (không tính lượt). Lead buổi 🔧 là người 🎤 chia sẻ AL. Bỏ dòng này = Lead, Thư ký đọc nguyên từ bảng, người chia sẻ xoay riêng như v2.13
   KAIZEN: true,                  // true = có tab 📝 Kaizen nhóm (hạn 24:00 thứ Hai, tính kỷ luật + gieo hạt); bỏ dòng này = không dùng
@@ -578,6 +579,27 @@ header.app-header p{font-size:14px;color:var(--ink-dim);font-style:italic;margin
 .ring-add{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
 .ring-add select,.ring-add input{flex:1;min-width:130px;width:auto;padding:8px 10px;font-size:14px;}
 .ring-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px;}
+/* v2.13.6: 👥 Thành viên */
+.mb-row{display:flex;flex-direction:column;gap:6px;padding:10px 0;border-bottom:1px solid var(--border-soft);}
+.mb-row:last-child{border-bottom:0;}
+.mb-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.mb-to{flex:1;min-width:120px;font-size:14px;color:var(--ink-dim);}
+.mb-line{display:flex;align-items:center;justify-content:space-between;gap:4px 10px;flex-wrap:wrap;font-size:14px;color:var(--ink-dim);padding-left:26px;}
+.mb-link{min-height:44px;font-size:14px;}
+.mb-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-left:26px;}
+.mb-acts .step-move button{width:44px;height:44px;font-size:16px;}
+.mb-acts .btn{font-family:'Crimson Text',Georgia,serif;font-size:15px;min-height:44px;}
+.mb-leave{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;margin-left:26px;border:1px dashed var(--border);border-radius:var(--radius-sm);background:rgba(var(--hi-rgb),.03);font-size:14px;}
+.mb-leave input[type=date]{width:auto;min-height:44px;padding:6px 10px;font-size:16px;}
+.mb-note{padding:10px 12px;border-radius:var(--radius-sm);background:var(--amber-bg);color:var(--amber-text);font-size:14px;margin:10px 0 0;}
+.mb-add{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:8px;}
+.mb-add label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-family:'Space Mono',monospace;color:var(--ink-dim);}
+.mb-add input{min-height:44px;font-size:16px;padding:8px 10px;}
+.mb-lead{list-style:none;margin:8px 0 0;padding:0;}
+.mb-lead li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--border-soft);font-size:15px;}
+.mb-lead li:last-child{border-bottom:0;}
+.mb-tag{font-family:'Space Mono',monospace;font-size:12px;padding:2px 8px;border-radius:999px;background:rgba(var(--hi-rgb),.07);color:var(--ink-dim);}
+.mb-tag.new{background:var(--teal-bg);color:var(--teal-text);}
 @media(max-width:520px){ .rc-ans{grid-template-columns:1fr;gap:2px;} .rc-date{margin-left:0;} }
 /* ---- seed ledger / behavior matrix / trend ---- */
 .lb-ex,.lb-off{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;font-size:13px;}
@@ -1146,7 +1168,7 @@ html body input:not([type=checkbox]):not([type=radio]):not([type=range]),html bo
    Backend: Google Apps Script Web App (Sheet làm database)
    ============================================================ */
 
-const APP_VERSION = 'v2.13.5'; // v2.13.5 (27/11): Nhật ký tuần (phiếu ghi nhận + Kaizen) tính theo ngày tạo thẻ vấn đề — ghi rõ từ ngày nào đến ngày nào, chỉ vấn đề tạo trong tuần xếp theo ngày tạo, câu hỏi · hành động · bài học nằm dưới vấn đề của nó và có ngày, bảng tổng quan khớp số · v2.13.4 (24/11): gợi ý 7 dạng câu hỏi (3 Động lực · 3 Năng lực · 1 Thăm dò) trên ô câu hỏi · v2.13.3 (24/11): Lead tuần xoay theo vòng ghi nhận (đệ nhị thân), Coach kiêm Lead, Lead buổi 🔧 là người 🎤 chia sẻ AL, Thư ký = Lead buổi trước · v2.13.2 (16/11): bộ màu Đêm xanh than gom vào :root · vùng chạm 44px · chữ ≥ 12px, nội dung 16px · tên cho nút ký hiệu · bỏ khoá phóng to · giảm chuyển động
+const APP_VERSION = 'v2.13.6'; // v2.13.6 (13/12): ☰ › 👥 Thành viên — thêm người, cho nghỉ, xếp vòng đệ nhị thân ngay trong app (không sửa code); kỷ luật chỉ tính trong khoảng tham gia; vòng Lead giữ đúng các buổi đã qua; Ngân nghỉ từ 07/12; nhật ký tuần thêm phần "vấn đề cũ, có viết thêm trong tuần" · v2.13.5 (27/11): Nhật ký tuần (phiếu ghi nhận + Kaizen) tính theo ngày tạo thẻ vấn đề — ghi rõ từ ngày nào đến ngày nào, chỉ vấn đề tạo trong tuần xếp theo ngày tạo, câu hỏi · hành động · bài học nằm dưới vấn đề của nó và có ngày, bảng tổng quan khớp số · v2.13.4 (24/11): gợi ý 7 dạng câu hỏi (3 Động lực · 3 Năng lực · 1 Thăm dò) trên ô câu hỏi · v2.13.3 (24/11): Lead tuần xoay theo vòng ghi nhận (đệ nhị thân), Coach kiêm Lead, Lead buổi 🔧 là người 🎤 chia sẻ AL, Thư ký = Lead buổi trước · v2.13.2 (16/11): bộ màu Đêm xanh than gom vào :root · vùng chạm 44px · chữ ≥ 12px, nội dung 16px · tên cho nút ký hiệu · bỏ khoá phóng to · giảm chuyển động
 const SK = TEAM.STORE;                       // tiền tố mọi khoá localStorage
 // Máy chủ: link dán riêng trên máy này (menu › Máy chủ) thắng link gắn sẵn trong TEAM.API_URL
 let API_URL = (function(){ try { return localStorage.getItem(SK+'api') || TEAM.API_URL || ''; } catch(e){ return TEAM.API_URL || ''; } })();
@@ -2010,15 +2032,16 @@ function renderContent(){
   const _focus = captureFocus('content');
   const gf = document.getElementById('globalFilters');
   if(STATE.tab==='kaizen' && !kzOn()) STATE.tab = 'problems';
-  if(gf) gf.classList.toggle('hidden', STATE.tab==='report' || STATE.tab==='recog' || STATE.tab==='kaizen' || STATE.tab==='nhip');
+  if(gf) gf.classList.toggle('hidden', STATE.tab==='report' || STATE.tab==='recog' || STATE.tab==='kaizen' || STATE.tab==='nhip' || STATE.tab==='members');
   const fab = document.querySelector('.fab');
-  if(fab) fab.classList.toggle('hidden', STATE.tab==='kaizen');   // trang Kaizen là form dài: nút + nổi dễ bấm nhầm
+  if(fab) fab.classList.toggle('hidden', STATE.tab==='kaizen' || STATE.tab==='members');   // trang Kaizen, Thành viên là form dài: nút + nổi dễ bấm nhầm, che nút
   try {
     if(LIST_TABS.includes(STATE.tab)) el.innerHTML = (PRACTICE_TABS.includes(STATE.tab) ? practiceSwitchHtml() : '') + renderListView(STATE.tab);
     else if(STATE.tab==='report') el.innerHTML = renderReportTab();
     else if(STATE.tab==='recog') el.innerHTML = renderRecogTab();
     else if(STATE.tab==='kaizen') el.innerHTML = renderKaizenTab();
     else if(STATE.tab==='nhip') renderNhipTab(el);
+    else if(STATE.tab==='members') el.innerHTML = renderMembersTab();
   } catch(err){
     console.error('render error:', err);
     el.innerHTML = '<div class="empty-note">Có lỗi khi hiển thị. Thử bấm ⟳ làm mới hoặc tải lại trang.</div>';
@@ -3753,7 +3776,12 @@ function periodDays(P){
   while(d.getTime() < P.effEnd){ out.push(d.getTime()); d = addDays(d,1); }
   return out;
 }
-function reportMembers(){
+function reportMembers(P){
+  // v2.13.6: đã lưu danh sách thành viên → chỉ người trong danh sách có tham gia trong khoảng đang xem
+  if(rosterSaved()){
+    const sK = P ? dayKey(P.s) : dayKey(nowMs()), eK = P ? dayKey(P.e) : dayKey(nowMs() + DAY_MS);
+    return rosterAll().filter(x=>(!x.from || x.from < eK) && (!x.to || x.to > sK)).map(x=>x.n).filter(n=>!isAdminOnly(n));
+  }
   const set = new Set();
   (STATE.data.presetNames||[]).forEach(n=>{ if(isValidMember(n)) set.add(nfc(n)); });
   ['problems','questions','actions','learnings','bestPractices'].forEach(t=>(STATE.data[t]||[]).forEach(r=>{
@@ -3937,7 +3965,7 @@ function selectReportMember(m){
 
 /* ---- main render ---- */
 function renderReportTab(){
-  const P = reportPeriod(), events = buildEvents(), members = reportMembers(), days = periodDays(P);
+  const P = reportPeriod(), events = buildEvents(), members = reportMembers(P), days = periodDays(P);
   if(!members.length) return `<div class="empty-note">${emptyMsg('Chưa có thành viên hay dữ liệu nào để báo cáo.')}</div>`;
 
   // Leaderboard order (by streak) drives everything below
@@ -4231,10 +4259,40 @@ const RC_FIELDS = [
   {k:'suggestion',   icon:'🌱', short:'đề xuất',             card:'Đề xuất làm thêm', label:'Đề xuất bạn ấy làm thêm điều gì?',                  hint:'Một việc cụ thể, làm được ngay trong tuần tới.'}
 ];
 function recogFrom(){ return cfgDate('RECOG_FROM'); }
-function buddyRing(){ return cfg('BUDDY_RING').split(',').map(nfc).filter(Boolean); }
+/* ---- 👥 Thành viên (v2.13.6, Nhưỡng chốt 13/12) ----
+   Config MEMBERS = JSON [{n, from, to}] theo thứ tự vòng đệ nhị thân (người góp ý → người được góp ý).
+   • from = ngày bắt đầu tính kỷ luật của người đó (trống = từ ngày bắt đầu của đội).
+   • to   = ngày nghỉ: từ ngày này app không tính kỷ luật nữa; lịch sử và khoản chưa gieo vẫn giữ.
+   Vòng của một ngày = những người đang tham gia ngày đó (ringAt). Đệ nhị thân = người kế tiếp trong vòng:
+   mỗi thứ Năm mình ghi nhận người đó, mỗi ngày nhắc người đó.
+   Chưa lưu MEMBERS lần nào (đội B, hoặc trước khi quản trị bấm Lưu) → đọc BUDDY_RING như cũ. */
+function dk10(v){ const s = String(v===undefined||v===null?'':v).trim(); return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : ''; }
+let _roster = {src:null, v:[]};
+function parseRoster(raw){
+  const out = [];
+  try {
+    const a = JSON.parse(raw);
+    if(Array.isArray(a)) a.forEach(x=>{ const n = nfc(x && (x.n || x.name)); if(n && !out.some(y=>same(y.n,n))) out.push({n, from:dk10(x.from), to:dk10(x.to)}); });
+  } catch(e){}
+  return out;
+}
+function rosterSaved(){ return !!cfg('MEMBERS') && parseRoster(cfg('MEMBERS')).length > 0; }
+function rosterAll(){
+  const src = cfg('MEMBERS') + '\u0001' + cfg('BUDDY_RING');
+  if(_roster.src === src) return _roster.v;
+  let v = cfg('MEMBERS') ? parseRoster(cfg('MEMBERS')) : [];
+  if(!v.length) v = cfg('BUDDY_RING').split(',').map(nfc).filter(Boolean).map(n=>({n, from:'', to:''}));
+  _roster = {src, v};
+  return v;
+}
+function memberOf(m){ return rosterAll().find(x=>same(x.n, m)) || null; }
+function activeOn(x, k){ return (!x.from || k >= x.from) && (!x.to || k < x.to); }
+function outOfWindow(m, k){ const x = memberOf(m); return !!x && !activeOn(x, k); }    // chưa tham gia / đã nghỉ: không tính kỷ luật
+function ringAt(k){ return rosterAll().filter(x=>activeOn(x, k)).map(x=>x.n); }
+function buddyRing(){ return ringAt(dayKey(nowMs())); }
 function ringIndex(m){ const r = buddyRing(); return r.findIndex(x=>same(x,m)); }
-function buddyOf(m){ const r = buddyRing(), i = ringIndex(m); return (i<0 || r.length<2) ? null : r[(i+1)%r.length]; }
-function supporterOf(m){ const r = buddyRing(), i = ringIndex(m); return (i<0 || r.length<2) ? null : r[(i-1+r.length)%r.length]; }
+function buddyOf(m, k){ const r = k ? ringAt(k) : buddyRing(), i = r.findIndex(x=>same(x,m)); return (i<0 || r.length<2) ? null : r[(i+1)%r.length]; }
+function supporterOf(m, k){ const r = k ? ringAt(k) : buddyRing(), i = r.findIndex(x=>same(x,m)); return (i<0 || r.length<2) ? null : r[(i-1+r.length)%r.length]; }
 // weekKey is stored as "wk2026-10-15" so Sheets never turns it into a date
 function wkOf(r){
   const v = String((r && r.weekKey) || '');
@@ -4246,7 +4304,7 @@ function thuOnOrBefore(t){ const d = sod(t); return addDays(d, -((vnDow(d)-4+7)%
 function findRecog(giver, wk){ return (STATE.data.recognitions||[]).find(r=>same(r.giver,giver) && wkOf(r)===wk); }
 // ok · late (nộp sau thứ Năm = tính nghỉ) · miss · exempt (ngày miễn) · pending (hôm nay) · future · na (không áp dụng)
 function recogStatus(m, wk){
-  if(wk < recogFrom() || !buddyOf(m)) return 'na';
+  if(wk < recogFrom() || !buddyOf(m, wk)) return 'na';
   const r = findRecog(m, wk), todayK = dayKey(nowMs());
   if(r){ const t = toMs(r.createdAt); if(t===null || dayKey(t) <= wk) return 'ok'; }
   if(exemptionOf(m, wk, 'recog')) return 'exempt';
@@ -4289,18 +4347,20 @@ function recogStatusIcon(s){
 }
 // What the signed-in member should do right now
 function myRecogTask(){
-  const me = STATE.member, buddy = buddyOf(me);
+  // v2.13.6: đồng đội lấy theo vòng của đúng tuần đó (ai nghỉ / mới vào giữa chừng vẫn đúng người)
+  const me = STATE.member, now = nowMs(), todayK = dayKey(now), from = recogFrom();
+  const lastK = dayKey(thuOnOrBefore(now)), nextK = dayKey(addDays(thuOnOrBefore(now),7));
+  const isThu = vnDow(now)===4;
+  const buddy = buddyOf(me, isThu ? todayK : lastK) || buddyOf(me);
   if(!buddy) return {mode:'noring'};
-  const from = recogFrom();
   if(from==='9999-12-31') return {mode:'off', buddy};
-  const now = nowMs(), todayK = dayKey(now);
-  if(vnDow(now)===4 && todayK >= from){
+  if(isThu && todayK >= from && buddyOf(me, todayK)){
     if(findRecog(me,todayK)) return {mode:'submitted', wk:todayK, buddy};
     return {mode: exemptionOf(me,todayK,'recog') ? 'exempt' : 'open', wk: todayK, buddy};
   }
-  const lastK = dayKey(thuOnOrBefore(now)), nextK = dayKey(addDays(thuOnOrBefore(now),7));
-  if(lastK >= from && !findRecog(me,lastK) && !exemptionOf(me,lastK,'recog')) return {mode:'late', wk:lastK, nextK, buddy};
-  return {mode:'closed', wk:lastK, nextK, buddy};
+  const lastB = buddyOf(me, lastK);
+  if(lastK >= from && lastB && !findRecog(me,lastK) && !exemptionOf(me,lastK,'recog')) return {mode:'late', wk:lastK, nextK, buddy:lastB};
+  return {mode:'closed', wk:lastK, nextK, buddy: buddyOf(me, nextK) || buddy};
 }
 /* ---- seen / badges / banner ---- */
 function seenRecogKey(){ return SK+'seen_recog_'+(STATE.member||''); }
@@ -4359,25 +4419,35 @@ function buddyWeekDigest(name, wk){
   const row = r => { const c = cOf(r); return {r, c, w: inW(c), after: c!==null && c>=e}; };
   const d = { s, e, ok, late, inW };
   d.tree = mine(D.problems).filter(p=>inW(cOf(p))).sort(byC).map(p=>{
-    const qs = (D.questions||[]).filter(q=>q.problemId===p.id).sort(byC).map(row);
-    const acts = (D.actions||[]).filter(a=>a.problemId===p.id).sort(stepCompare).map(row);
-    const lrn = (D.learnings||[]).filter(l=>l.problemId===p.id).sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0) || byC(a,b)).map(row);
+    const pid = String(p.id);                                   // v2.13.6: so id dạng chữ (Sheets có thể trả số)
+    const qs = (D.questions||[]).filter(q=>String(q.problemId)===pid).sort(byC).map(row);
+    const acts = (D.actions||[]).filter(a=>String(a.problemId)===pid).sort(stepCompare).map(row);
+    const lrn = (D.learnings||[]).filter(l=>String(l.problemId)===pid).sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0) || byC(a,b)).map(row);
     return {p, c: cOf(p), qs, acts, lrn, n: {q: qs.filter(x=>x.w).length, a: acts.filter(x=>x.w).length, l: lrn.filter(x=>x.w).length}};
   });
-  const all = k => d.tree.flatMap(x=>x[k]).filter(x=>x.w);
+  // v2.13.6 (Nhưỡng chốt 13/12): vấn đề CŨ (tạo trước tuần) có câu hỏi / hành động / bài học viết trong tuần, hoặc xong trong tuần.
+  // Chỉ lấy các dòng viết trong tuần. Dữ liệu thật tuần 03–09/12: Hào không tạo vấn đề mới nhưng viết 5 mục trên vấn đề cũ.
+  d.old = mine(D.problems).filter(p=>{ const c = cOf(p); return c===null || c < s; }).map(p=>{
+    const pid = String(p.id), wk = r => String(r.problemId)===pid && inW(cOf(r));
+    const qs = (D.questions||[]).filter(wk).sort(byC).map(row);
+    const acts = (D.actions||[]).filter(wk).sort(stepCompare).map(row);
+    const lrn = (D.learnings||[]).filter(wk).sort(byC).map(row);
+    return {p, c: cOf(p), qs, acts, lrn, old: true, n: {q: qs.length, a: acts.length, l: lrn.length}};
+  }).filter(x=>x.qs.length || x.acts.length || x.lrn.length || inW(doneTs(x.p))).sort((a,b)=>(a.c||0)-(b.c||0));
+  const all = k => d.tree.concat(d.old).flatMap(x=>x[k]).filter(x=>x.w);
   d.nQ = all('qs').length;   d.nQans = all('qs').filter(x=>x.r.answer && String(x.r.answer).trim()).length;
   d.nA = all('acts').length; d.nAdone = all('acts').filter(x=>doneTs(x.r)).length;
   d.nL = all('lrn').length;
   d.anyAfter = d.tree.some(x=>[...x.qs, ...x.acts, ...x.lrn].some(y=>!y.w));
   // không gắn vấn đề, hoặc gắn vấn đề đã xoá — chỉ mục tạo trong tuần
-  const pids = new Set((D.problems||[]).map(p=>p.id));
-  const isLoose = r => !r.problemId || !pids.has(r.problemId);
-  const lRow = r => Object.assign(row(r), {gone: !!r.problemId && !pids.has(r.problemId)});
+  const pids = new Set((D.problems||[]).map(p=>String(p.id)));
+  const isLoose = r => !r.problemId || !pids.has(String(r.problemId));
+  const lRow = r => Object.assign(row(r), {gone: !!r.problemId && !pids.has(String(r.problemId))});
   const looseOf = arr => mine(arr).filter(r=>isLoose(r) && inW(cOf(r))).sort(byC).map(lRow);
   d.loose = { qs: looseOf(D.questions), acts: looseOf(D.actions), lrn: looseOf(D.learnings) };
   // câu hỏi chéo bạn ấy đặt cho vấn đề của đồng đội trong tuần
-  const pm = {}; (D.problems||[]).forEach(p=>{ pm[p.id] = p; });
-  d.cross = (D.questions||[]).filter(q=>same(q.askedBy,name) && !same(q.member,name) && inW(cOf(q))).sort(byC).map(q=>({r:q, c:cOf(q), p:pm[q.problemId]||null}));
+  const pm = {}; (D.problems||[]).forEach(p=>{ pm[String(p.id)] = p; });
+  d.cross = (D.questions||[]).filter(q=>same(q.askedBy,name) && !same(q.member,name) && inW(cOf(q))).sort(byC).map(q=>({r:q, c:cOf(q), p:pm[String(q.problemId)]||null}));
   return d;
 }
 function renderBuddyDigest(name, wk, self){
@@ -4398,27 +4468,28 @@ function renderBuddyDigest(name, wk, self){
     const n = arr.filter(x=>x.w).length, more = arr.length - n;
     return `<div class="dg-sec"><div class="dg-sec-t">${icon} ${title} <span class="rc-dg-n">${n}</span>${more?` <span class="dg-more">+${more} ngoài tuần</span>`:''}</div><${ol?'ol':'ul'}>${arr.map(li).join('')}</${ol?'ol':'ul'}></div>`; };
   const pBlock = x=>{ const p = x.p, key = 'dg_'+nfc(name)+'_'+p.id, dn = doneTs(p);
-    const meta = [tag('nw', 'Tạo '+dgDay(x.c, true)+' · '+fmtHM(x.c)),
+    const meta = [x.old ? tag('st', x.c===null ? 'Tạo: không rõ ngày' : 'Tạo '+dgDay(x.c, true)+'/'+vnD(x.c).getUTCFullYear()) : tag('nw', 'Tạo '+dgDay(x.c, true)+' · '+fmtHM(x.c)),
       dn ? tag(d.inW(dn)?'ok':'st', '✓ hoàn thành '+dgDay(dn)) : tag('st', esc(PROBLEM_STATUS[p.status] || PROBLEM_STATUS.new))];
     if(toMs(p.plannedDate) && !dn) meta.push(`<span class="rp-muted">hạn ${fmtDMs(toMs(p.plannedDate))}</span>`);
-    const cnt = `<span class="dg-cnt">❓ ${x.n.q} câu hỏi · ✅ ${x.n.a} hành động · 💡 ${x.n.l} bài học</span>`;
+    const cnt = `<span class="dg-cnt">❓ ${x.n.q} câu hỏi · ✅ ${x.n.a} hành động · 💡 ${x.n.l} bài học${x.old ? ' viết trong tuần' : ''}</span>`;
     const body = (p.desc ? `<div class="dg-desc">${esc(p.desc)}</div>` : '')
       + sec('❓','Câu hỏi', x.qs, qLi) + sec('✅','Hành động', x.acts, aLi, true) + sec('💡','Bài học', x.lrn, lLi)
       + (p.result && String(p.result).trim() ? `<div class="dg-desc">🏁 Kết quả: ${esc(p.result)}</div>` : '')
-      + (!x.qs.length && !x.acts.length && !x.lrn.length ? '<div class="rc-none">Chưa có câu hỏi, hành động hay bài học.</div>' : '');
-    return `<details class="dg-p" ${qIsOpen(key, true)?'open':''} ontoggle="qToggle(this,'${jsq(key)}')"><summary><span class="dg-p-t">🎯 ${esc(p.title||'(chưa đặt tên)')}</span><span class="dg-meta">${meta.join(' ')}</span>${cnt}</summary><div class="dg-body">${body}</div></details>`; };
+      + (!x.qs.length && !x.acts.length && !x.lrn.length ? `<div class="rc-none">${x.old ? 'Không viết thêm mục nào; vấn đề hoàn thành trong tuần.' : 'Chưa có câu hỏi, hành động hay bài học.'}</div>` : '');
+    return `<details class="dg-p${x.old ? ' dg-p-old' : ''}" ${qIsOpen(key, true)?'open':''} ontoggle="qToggle(this,'${jsq(key)}')"><summary><span class="dg-p-t">🎯 ${esc(p.title||'(chưa đặt tên)')}</span><span class="dg-meta">${meta.join(' ')}</span>${cnt}</summary><div class="dg-body">${body}</div></details>`; };
   const L = d.loose, nLoose = L.qs.length + L.acts.length + L.lrn.length;
   const looseHtml = nLoose ? `<div class="dg-p dg-loose"><div class="dg-p-t">📎 Không gắn vấn đề</div><div class="dg-body">${sec('❓','Câu hỏi', L.qs, qLi)}${sec('✅','Hành động', L.acts, aLi)}${sec('💡','Bài học', L.lrn, lLi)}</div></div>` : '';
   const crossHtml = d.cross.length ? `<div class="dg-p dg-loose"><div class="dg-p-t">🤝 Hỏi chéo đồng đội</div><div class="dg-body"><ul>${d.cross.map(x=>`<li>${tag('d', dgDay(x.c))}<span class="rp-muted">${x.p ? 'Vấn đề của '+esc(x.r.member)+': '+esc(clip(x.p.title,80)) : esc(x.r.member)}</span><div>❓ ${esc(x.r.text)}</div>${x.r.answer && String(x.r.answer).trim() ? `<div class="dg-ans">💬 ${esc(x.r.answer)}</div>` : '<div class="dg-ans dg-wait">… chưa trả lời</div>'}</li>`).join('')}</ul></div></div>` : '';
   const last = d.e - DAY_MS, yS = vnD(d.s).getUTCFullYear(), yE = vnD(last).getUTCFullYear();
   const range = `<div class="dg-range">📅 Từ <strong>${dgDay(d.s, true)}${yS!==yE?'/'+yS:''}</strong> đến hết <strong>${dgDay(last, true)}/${yE}</strong><span class="dg-range-sub">Tính theo ngày tạo thẻ vấn đề.</span></div>`;
   const k = (n, lbl)=>`<div class="dg-k"><b>${n}</b><span>${lbl}</span></div>`;
-  const kpi = `<div class="dg-kpi">${k(d.tree.length, 'vấn đề tạo trong tuần')}${k(d.nQ, 'câu hỏi'+(d.nQ?` · ${d.nQans} đã trả lời`:''))}${k(d.nA, 'hành động'+(d.nA?` · ${d.nAdone} xong`:''))}${k(d.nL, 'bài học')}</div>`
-    + `<div class="dg-kpi2"><span>🗓 <strong>${d.ok}/7</strong> ngày ghi nhật ký đúng giờ${d.late?` · ${d.late} muộn`:''}</span>${nLoose?`<span>📎 <strong>${nLoose}</strong> mục không gắn vấn đề</span>`:''}${d.cross.length?`<span>🤝 <strong>${d.cross.length}</strong> câu hỏi chéo đồng đội</span>`:''}</div>`;
+  const kpi = `<div class="dg-kpi">${k(d.tree.length, 'vấn đề tạo trong tuần')}${k(d.old.length, 'vấn đề cũ có viết thêm')}${k(d.nQ, 'câu hỏi'+(d.nQ?` · ${d.nQans} đã trả lời`:''))}${k(d.nA, 'hành động'+(d.nA?` · ${d.nAdone} xong`:''))}</div>`
+    + `<div class="dg-kpi2"><span>💡 <strong>${d.nL}</strong> bài học</span><span>🗓 <strong>${d.ok}/7</strong> ngày ghi nhật ký đúng giờ${d.late?` · ${d.late} muộn`:''}</span>${nLoose?`<span>📎 <strong>${nLoose}</strong> mục không gắn vấn đề</span>`:''}${d.cross.length?`<span>🤝 <strong>${d.cross.length}</strong> câu hỏi chéo đồng đội</span>`:''}</div>`;
   const who = self ? 'Bạn' : esc(name);
   const probs = `<div class="dg-h">🎯 Vấn đề tạo trong tuần <span class="rc-dg-n">${d.tree.length}</span></div>`
     + (d.tree.length ? `<div class="dg-legend">Ngày ở đầu mỗi dòng là ngày tạo${d.anyAfter?' · dòng mờ: thêm sau tuần, không tính vào số trên':''}.</div>${d.tree.map(pBlock).join('')}`
-      : `<div class="rc-none" style="margin:0 0 10px">${who} chưa tạo vấn đề mới nào trong tuần này${self?'.':' — đây cũng là điều đáng ghi nhận và đề xuất.'}</div>`);
+      : `<div class="rc-none" style="margin:0 0 10px">${who} chưa tạo vấn đề mới nào trong tuần này${d.old.length ? ', viết tiếp trên vấn đề cũ ở phần dưới.' : (self?'.':' — đây cũng là điều đáng ghi nhận và đề xuất.')}</div>`)
+    + (d.old.length ? `<div class="dg-h">🔁 Vấn đề cũ, có viết thêm trong tuần <span class="rc-dg-n">${d.old.length}</span></div><div class="dg-legend">Vấn đề tạo trước tuần; chỉ hiện câu hỏi, hành động, bài học viết trong tuần, có ngày.</div>${d.old.map(pBlock).join('')}` : '');
   const oKey = 'dgo_'+(self?'me':nfc(name))+'_'+wk;
   return `<details class="rc-digest" ${qIsOpen(oKey, !self)?'open':''} ontoggle="qToggle(this,'${jsq(oKey)}')"><summary>📖 Nhật ký tuần ${self?'của bạn — xem lại trước khi viết':'của '+esc(name)} · ${fmtDMs(d.s)} → ${fmtDMs(last)}</summary>
     ${range}${kpi}${probs}${looseHtml}${crossHtml}
@@ -4430,14 +4501,14 @@ function renderRecogTab(){
   const t = myRecogTask(), ring = buddyRing();
   return `<div class="rp-head">
       <div class="rp-h1">💬 Ghi nhận đồng đội</div>
-      <div class="rc-sub">Mỗi thứ Năm (00:00–23:59), đọc nhật ký tuần của đồng đội mình hỗ trợ và ghi nhận 3 điều: <strong>đã hiệu quả</strong> · <strong>chưa hiệu quả</strong> · <strong>đề xuất làm thêm</strong>. Tối đa nghỉ 1 lần/tháng; nộp sau 24:00 thứ Năm vẫn tính là nghỉ.</div>
+      <div class="rc-sub">Mỗi thứ Năm (00:00–23:59), đọc nhật ký tuần của đệ nhị thân (người đứng sau mình trong vòng) và ghi nhận 3 điều: <strong>đã hiệu quả</strong> · <strong>chưa hiệu quả</strong> · <strong>đề xuất làm thêm</strong>. Tối đa nghỉ 1 lần/tháng; nộp sau 24:00 thứ Năm vẫn tính là nghỉ.</div>
       ${ringChain(ring)}
     </div>`
     + renderMyRecogCard(t)
     + renderTeamRecogFeed()
     + renderReceivedRecogs()
     + renderRecogDiscipline()
-    + renderRingSettings();
+    + `<div class="rc-sub" style="margin:4px 2px 14px">Thứ tự vòng đệ nhị thân sửa ở <button class="wk-link" onclick="setTab('members')">☰ › 👥 Thành viên ›</button>${isAdmin(STATE.member) ? '' : ' (' + esc(adminNames()) + ' sửa)'}</div>`;
 }
 function ringChain(ring){
   if(!ring.length) return '';
@@ -4454,8 +4525,8 @@ function renderMyRecogCard(t){
   if(t.mode==='noring'){
     const msg = isAdminOnly(me) ? `Bạn là quản trị, không nằm trong vòng ghi nhận. Bạn vẫn đọc được mọi phiếu và xem kỷ luật ghi nhận bên dưới.`
       : buddyRing().length
-      ? `Tên “${esc(me)}” chưa có trong vòng ghi nhận. Nếu bạn thuộc nhóm, bấm <strong>Đổi người dùng</strong> và chọn đúng tên trong vòng, hoặc thêm tên vào vòng ở phần Cài đặt bên dưới.`
-      : 'Chưa thiết lập vòng ghi nhận — mở phần <strong>⚙️ Cài đặt vòng ghi nhận</strong> bên dưới.';
+      ? `Tên “${esc(me)}” chưa có trong vòng đệ nhị thân. Nếu bạn thuộc nhóm, bấm <strong>Đổi người dùng</strong> và chọn đúng tên, hoặc nhờ ${esc(adminNames())} thêm bạn ở ☰ › 👥 Thành viên.`
+      : `Chưa thiết lập danh sách thành viên — ${esc(adminNames())} mở ☰ › 👥 Thành viên.`;
     return `<section class="rp-section">${title}<div class="rc-closed">${msg}</div></section>`;
   }
   if(t.mode==='off') return `<section class="rp-section">${title}<div class="rc-closed">Tính năng sẽ bắt đầu sau khi cập nhật backend (file .gs mới).</div></section>`;
@@ -4482,7 +4553,7 @@ function renderRecogForm(t){
   return `<section class="rp-section rc-form">
     <div class="rp-sec-title">✍️ Phiếu ghi nhận — thứ Năm ${fmtDMY(keyToMs(wk))}</div>
     ${status}
-    <div class="rc-to">Đồng đội của bạn: ${memberBadge(buddy)} <span class="rp-muted">🔒 theo vòng ghi nhận</span></div>
+    <div class="rc-to">Đệ nhị thân của bạn: ${memberBadge(buddy)} <span class="rp-muted">🔒 theo vòng</span></div>
     ${renderBuddyDigest(buddy, wk)}
     ${fields}
     <button class="btn btn-gold btn-block" onclick="saveRecognition('${wk}')">${rec ? '💾 Cập nhật ghi nhận' : '📨 Gửi ghi nhận'}</button>
@@ -4623,7 +4694,7 @@ function renderReportRecog(P){
   while(d.getTime() < P.e){ if(vnDow(d)===4) keys.push(dayKey(d)); d = addDays(d,1); }
   const body = !buddyRing().length ? '<div class="empty-note">Chưa thiết lập vòng ghi nhận.</div>'
     : (keys.length ? renderRecogGrid(keys, Math.min(P.e - DAY_MS, nowMs())) : '<div class="empty-note">Khoảng thời gian đã chọn không có thứ Năm nào.</div>');
-  return rpSection('6','Ghi nhận đồng đội','Mỗi thứ Năm, mỗi người ghi nhận cho đồng đội mình hỗ trợ. Tối đa nghỉ 1 lần/tháng.',
+  return rpSection('6','Ghi nhận đồng đội','Mỗi thứ Năm, mỗi người ghi nhận cho đệ nhị thân của mình (người đứng sau trong vòng). Tối đa nghỉ 1 lần/tháng.',
     body + `<button class="btn btn-ghost btn-sm" style="margin-top:10px" onclick="setTab('recog')">💬 Mở trang Ghi nhận để đọc các phiếu</button>`);
 }
 // refresh the Thursday banner / countdowns once a minute
@@ -4656,7 +4727,7 @@ function offDays(){ return cfg('SEED_OFF_DAYS').split(',').map(x=>parseInt(x,10)
 function dkOf(v){ const s = String(v||''); if(/^d\d{4}-\d{2}-\d{2}$/.test(s)) return s.slice(1); if(/^\d{4}-\d{2}-\d{2}$/.test(s)) return s; const t = toMs(s); return t ? dayKey(t) : ''; }
 function exemptionOf(m, key, kind){ return (STATE.data.exemptions||[]).find(e=>same(e.member,m) && dkOf(e.dateKey)===key && (e.kind==='all' || e.kind===kind)); }
 function isOffDay(key){ return offDays().includes(vnDow(keyToMs(key))); }
-function isBaseNeutral(m, key){ return isOffDay(key) || !!exemptionOf(m, key, 'journal'); }
+function isBaseNeutral(m, key){ return outOfWindow(m, key) || isOffDay(key) || !!exemptionOf(m, key, 'journal'); }  // v2.13.6: ngoài khoảng tham gia = không tính
 function isJournalNeutral(m, key){ return isBaseNeutral(m, key) || isWeeklyOff(m, key); }
 // v2.11 NGÀY NGHỈ HẰNG TUẦN: mỗi tuần (thứ Hai → Chủ Nhật), kể từ ngày bắt đầu tính kỷ luật,
 // ngày thiếu hoặc ghi sau 18:00 ĐẦU TIÊN tự thành ngày nghỉ: không tính tiền, không đứt chuỗi,
@@ -4665,7 +4736,7 @@ let _woCache = {sig:'', map:{}};
 function weekStartKey(t){ return dayKey(addDays(sod(t), -((vnDow(t)+6)%7))); }
 function weeklyOffSet(m){
   const now = nowMs(), from = journalSeedFrom();
-  const sig = [STATE._dataRev||0, dayKey(now), vnHour(now)>=CUTOFF_HOUR, from, cfg('SEED_OFF_DAYS')].join('|');
+  const sig = [STATE._dataRev||0, dayKey(now), vnHour(now)>=CUTOFF_HOUR, from, cfg('SEED_OFF_DAYS'), cfg('MEMBERS')].join('|');
   if(_woCache.sig!==sig) _woCache = {sig, map:{}};
   const key = nfc(m);
   if(_woCache.map[key]) return _woCache.map[key];
@@ -4695,9 +4766,20 @@ function deadlineTs(d){
   const v = vnD(t); return (v.getUTCHours()===0 && v.getUTCMinutes()===0) ? t + DAY_MS - 1000 : t; // date-only → end of that day
 }
 function thuOnOrAfter(t){ const d = sod(t); return addDays(d, (4 - vnDow(d) + 7) % 7); }
-function seedMembers(){ return buddyRing(); }
+// v2.13.6: người đang tham gia + người đã nghỉ còn khoản chưa gieo (để không mất khoản cũ)
+let _seedMemo = {sig:'', v:[]};
+function seedMembers(){
+  const act = buddyRing();
+  if(!rosterSaved()) return act;
+  const sig = [STATE._dataRev||0, dayKey(nowMs()), cfg('MEMBERS'), (STATE.data.seeds||[]).length].join('|');
+  if(_seedMemo.sig === sig) return _seedMemo.v;
+  const owing = rosterAll().filter(x=>x.to && !act.some(n=>same(n, x.n)) && ledger(x.n).balance > 0).map(x=>x.n);
+  _seedMemo = {sig, v: act.concat(owing)};
+  return _seedMemo.v;
+}
 function inSeedScope(m){ return seedMembers().some(x=>same(x,m)); }
 function exemptCell(m, k){
+  if(outOfWindow(m, k)){ const x = memberOf(m); return `<span class="lb-off" title="${x.to && k >= x.to ? 'Đã nghỉ từ '+fmtDMs(keyToMs(x.to)) : 'Chưa tham gia'} — không tính">—</span>`; }
   if(!isBaseNeutral(m, k) && isWeeklyOff(m, k)) return '<span class="lb-offw" title="Ngày nghỉ trong tuần — không tính tiền, không đứt chuỗi">OFF</span>';
   const e = exemptionOf(m, k, 'journal');
   return e ? `<span class="lb-ex" title="Ngày miễn: ${esc(e.reason||'')}">🛡</span>` : '<span class="lb-off" title="Ngày nghỉ cố định — không tính">—</span>';
@@ -4719,7 +4801,7 @@ function debtItems(m, events){
     }
   }
   const rFrom = recogSeedFrom();
-  if(rFrom !== '9999-12-31' && buddyOf(m)){
+  if(rFrom !== '9999-12-31' && memberOf(m)){          // v2.13.6: từng tuần tự xét người đó có trong vòng không
     const freeUsed = {};
     for(let d = thuOnOrAfter(keyToMs(rFrom)); d.getTime() <= endT; d = addDays(d,7)){
       const k = dayKey(d), s = recogStatus(m, k);
@@ -4730,7 +4812,7 @@ function debtItems(m, events){
     }
   }
   const kFrom = kaizenSeedFrom();                              // v2.12: Kaizen thứ Hai — lần nghỉ đầu mỗi tháng miễn
-  if(kFrom !== '9999-12-31' && inKaizen(m)){
+  if(kFrom !== '9999-12-31' && kzOn() && memberOf(m)){
     const freeUsed = {};
     for(let d = monOnOrAfter(keyToMs(kFrom)); d.getTime() <= endT; d = addDays(d,7)){
       const k = dayKey(d), s = kaizenStatus(m, k);
@@ -4769,13 +4851,14 @@ function periodDiscipline(m, P, days, events){
   days.forEach(t=>{
     const k = dayKey(t), x = map[k];
     if(jf!=='9999-12-31' && k < jf) return;                       // v2.12: trước ngày bắt đầu tính kỷ luật: không tính
+    if(outOfWindow(m, k)) return;                                // v2.13.6: chưa tham gia / đã nghỉ
     if(k < from && !x) return;                                   // not started yet
     if(isJournalNeutral(m,k)){ r.ex++; return; }
     if(k===todayK && !(x && x.st==='ok') && vnHour(now) < CUTOFF_HOUR) return; // pending
     r.req++;
     if(x && x.st==='ok') r.ok++; else if(x) r.late++; else r.miss++;
   });
-  if(buddyOf(m)) days.forEach(t=>{
+  if(memberOf(m)) days.forEach(t=>{
     if(vnDow(t)!==4) return;
     const s = recogStatus(m, dayKey(t));
     if(s==='exempt'){ r.rEx++; return; }
@@ -4783,7 +4866,7 @@ function periodDiscipline(m, P, days, events){
     r.rReq++;
     if(s==='ok') r.rOk++; else if(s==='late') r.rLate++; else r.rMiss++;
   });
-  if(inKaizen(m)) days.forEach(t=>{
+  if(kzOn() && memberOf(m)) days.forEach(t=>{
     if(vnDow(t)!==1) return;
     const s = kaizenStatus(m, dayKey(t));
     if(s==='exempt'){ r.kEx++; return; }
@@ -5034,7 +5117,7 @@ function renderSeedDetail(row){
 }
 function renderReportSeeds(P, days, events){
   const ring = seedMembers();
-  if(!ring.length) return rpSection('1','⚖️ Kỷ luật & gieo hạt','', '<div class="empty-note">Chưa thiết lập vòng thành viên — vào tab 💬 Ghi nhận để cài đặt.</div>', 'rp-seeds');
+  if(!ring.length) return rpSection('1','⚖️ Kỷ luật & gieo hạt','', '<div class="empty-note">Chưa thiết lập danh sách thành viên — vào ☰ › 👥 Thành viên.</div>', 'rp-seeds');
   const sK = dayKey(P.s), eK = dayKey(P.e), inP = k => k>=sK && k<eK;
   const rows = ring.map(m=>{
     const L = ledger(m, events), d = periodDiscipline(m, P, days, events);
@@ -5608,7 +5691,7 @@ const KZ_HOUR = 24, KZ_TARGET = 8;          // hạn = hết thứ Hai (24:00), 
 // Bật / tắt theo đội: TEAM.KAIZEN trong khối cấu hình đội (đội không dùng Kaizen thì không có tab, không tính lỗi)
 function kzOn(){ return !!(typeof TEAM!=='undefined' && TEAM.KAIZEN); }
 function kaizenFrom(){ return kzOn() ? cfgDate('KAIZEN_FROM') : '9999-12-31'; }
-function kzMembers(){ return seedMembers(); }
+function kzMembers(){ return buddyRing(); }
 function inKaizen(m){ return kzOn() && !!m && kzMembers().some(x=>same(x,m)); }
 function monOnOrBefore(t){ const d = sod(t); return addDays(d, -((vnDow(d)+6)%7)); }
 function monOnOrAfter(t){ const d = sod(t); return addDays(d, (8 - vnDow(d)) % 7); }
@@ -5621,7 +5704,7 @@ function kzScore(r){ const n = Number(r && r.teamScore); return (n>=1 && n<=10) 
 function kzAvgText(n){ return n===null ? '—' : String(Math.round(n*10)/10).replace('.', ','); }
 // ok · late (nộp sau 24:00 thứ Hai = tính nghỉ) · miss · exempt · pending (đang mở) · future · na (không áp dụng)
 function kaizenStatus(m, wk){
-  if(!inKaizen(m)) return 'na';
+  if(!kzOn() || !m || !memberOf(m) || outOfWindow(m, wk)) return 'na';   // v2.13.6: theo khoảng tham gia của từng tuần
   const r = findKaizen(m, wk), now = nowMs();
   if(r){ const t = toMs(r.createdAt); if(t===null || t < kzDeadline(wk)) return 'ok'; }
   if(!kzCounts(wk)) return 'na';                                           // tuần trước khi có Kaizen: không tính thiếu
@@ -5942,8 +6025,195 @@ function renderMeNav(){
     + (kzOn() ? item('kaizen','📝','Kaizen nhóm', n.kaizen) : '')
     + item('recog','💬','Ghi nhận', n.recog)
     + item('nhip','🔄','Nhịp vận hành', n.nhip)
+    + '<div class="mn-h">Đội</div>'
+    + item('members','👥','Thành viên', isAdmin(STATE.member) && !rosterSaved() ? 1 : 0)
     + '<div class="mn-sep"></div>';
   if(btn) btn.classList.toggle('hidden', !(n.kaizen || n.recog || n.nhip));
+}
+
+/* ================================================================
+   👥 THÀNH VIÊN (v2.13.6, Nhưỡng chốt 13/12) — ☰ › 👥 Thành viên
+   • Ai cũng xem; chỉ quản trị (TEAM.ADMINS) sửa. Máy chủ (Code.gs v2.13.6, op setMembers) kiểm lại quyền.
+   • Mỗi người: vị trí trong vòng đệ nhị thân, ngày bắt đầu tính kỷ luật, ngày nghỉ. Cho nghỉ không xoá dữ liệu.
+   • Lưu một lần ghi MEMBERS + BUDDY_RING + PRESET_NAMES + LEAD_RING, nên thêm / bớt người không phải sửa code.
+   ================================================================ */
+function memToday(){ return dayKey(nowMs()); }
+function memIsLeft(x){ return !!x.to && x.to <= memToday(); }
+function memInitial(){
+  const base = rosterAll().map(x=>({n:x.n, from:x.from, to:x.to}));
+  const hint = (!rosterSaved() && typeof TEAM!=='undefined' && TEAM.MEMBERS_HINT) || null;
+  if(hint) Object.keys(hint).forEach(k=>{
+    const x = base.find(y=>same(y.n, k)), h = hint[k] || {};
+    if(x){ if(dk10(h.to)) x.to = dk10(h.to); if(dk10(h.from)) x.from = dk10(h.from); }
+  });
+  return base;
+}
+// Bản nháp dựng từ danh sách đang lưu. Chưa sửa gì mà dữ liệu mới về (mở app lần đầu, máy khác vừa lưu) → dựng lại,
+// để không bao giờ giữ một bản nháp rỗng / cũ rồi lưu đè lên danh sách thật.
+function memSrc(){ return cfg('MEMBERS') + '\u0001' + cfg('BUDDY_RING'); }
+function memDraft(){
+  if(!STATE.memDraft || (!STATE.memEdited && STATE.memDraftSrc !== memSrc())){ STATE.memDraft = memInitial(); STATE.memDraftSrc = memSrc(); STATE.memEdited = false; }
+  return STATE.memDraft;
+}
+function memTouch(){ STATE.memEdited = true; }
+function memClean(list){ return list.map(x=>({n:nfc(x.n), from:dk10(x.from), to:dk10(x.to)})).filter(x=>x.n); }
+function memChanged(){ return !rosterSaved() || JSON.stringify(memClean(memDraft())) !== JSON.stringify(memClean(rosterAll())); }
+function memCanEdit(){ return isAdmin(STATE.member); }
+function memGuard(){ if(memCanEdit()) return true; toast('Chỉ '+adminNames()+' sửa được danh sách thành viên.'); return false; }
+function memIsNew(x){ return !rosterAll().some(y=>same(y.n, x.n)); }
+function memActiveIdx(list){ return list.map((x,i)=>i).filter(i=>!memIsLeft(list[i])); }
+function memMove(i, dir){
+  if(!memGuard()) return;
+  const d = memDraft(), act = memActiveIdx(d), p = act.indexOf(i), q = p + dir;
+  if(p < 0 || q < 0 || q >= act.length) return;
+  const j = act[q], t = d[i]; d[i] = d[j]; d[j] = t; memTouch();
+  refreshKeepScroll();
+}
+function memAskLeave(i){ if(!memGuard()) return; STATE.memLeaveFor = i; STATE.memFromFor = null; refreshKeepScroll(); }
+function memLeaveCancel(){ STATE.memLeaveFor = null; refreshKeepScroll(); }
+function memLeaveOk(i){
+  if(!memGuard()) return;
+  const el = document.getElementById('mb_to_'+i), v = dk10(el && el.value), x = memDraft()[i];
+  if(!x) return;
+  if(!v){ toast('Chọn ngày nghỉ.'); return; }
+  if(x.from && v <= x.from){ toast('Ngày nghỉ phải sau ngày bắt đầu ('+fmtDMs(keyToMs(x.from))+').'); return; }
+  x.to = v; STATE.memLeaveFor = null; memTouch();
+  refreshKeepScroll();
+}
+function memBack(i){ if(!memGuard()) return; const x = memDraft()[i]; if(!x) return; x.to = ''; memTouch(); refreshKeepScroll(); }
+function memEditFrom(i){ if(!memGuard()) return; STATE.memFromFor = i; STATE.memLeaveFor = null; refreshKeepScroll(); }
+function memFromCancel(){ STATE.memFromFor = null; refreshKeepScroll(); }
+function memFromOk(i){
+  if(!memGuard()) return;
+  const x = memDraft()[i]; if(!x) return;
+  const el = document.getElementById('mb_from_'+i), f = dk10(el && el.value);
+  if(f && x.to && f >= x.to){ toast('Ngày bắt đầu phải trước ngày nghỉ.'); return; }
+  const sk = journalSeedFrom();
+  x.from = (f && f > sk) ? f : ''; memTouch();                 // không muộn hơn đầu kỳ = tính từ đầu kỳ như cả đội
+  STATE.memFromFor = null; refreshKeepScroll();
+}
+function memRemoveNew(i){ if(!memGuard()) return; const d = memDraft(), x = d[i]; if(!x || !memIsNew(x)) return; d.splice(i,1); memTouch(); refreshKeepScroll(); }
+function memAdd(){
+  if(!memGuard()) return;
+  const n = nfc(STATE.memNewName || ''), from = dk10(STATE.memNewFrom || memToday());
+  if(!n){ toast('Gõ tên thành viên mới.'); const el = document.getElementById('mb_new_name'); if(el) el.focus(); return; }
+  if(!isValidMember(n) || n.includes(',')){ toast('Tên chưa hợp lệ.'); return; }
+  const d = memDraft(), ex = d.find(x=>same(x.n, n));
+  if(ex){ toast(memIsLeft(ex) ? n+' đã có trong danh sách (đã nghỉ) — bấm “Cho quay lại”.' : n+' đã có trong danh sách.'); return; }
+  if(!from){ toast('Chọn ngày bắt đầu tính kỷ luật.'); return; }
+  d.push({n, from, to:''}); memTouch();
+  STATE.memNewName = ''; STATE.memNewFrom = '';
+  toast('Đã thêm '+n+' vào cuối vòng — bấm 💾 Lưu cho cả đội để áp dụng.');
+  refreshKeepScroll();
+}
+function memCancel(){ STATE.memDraft = null; STATE.memEdited = false; STATE.memLeaveFor = null; STATE.memFromFor = null; refreshKeepScroll(); }
+// Vòng Lead sau khi đổi danh sách: giữ các đoạn cũ; từ buổi không có Coach sắp tới, vòng mới tiếp tục từ
+// người lẽ ra làm Lead buổi đó (người đó đã nghỉ thì lấy người kế tiếp còn tham gia).
+function leadSegmentsAfter(list){
+  const segs = leadSegments(); if(!segs.length) return null;
+  const now = nowMs(), keep = segs.map(s=>({from:s.from, first:s.first, ring:segRing(s)}));
+  const next = nhipSchedule().find(s=>s.k >= segs[0].from && keyToMs(s.k) + 6*3600000 > now && !s.coach);
+  if(!next) return keep;                                       // chưa có buổi nào sắp tới trong bảng: giữ nguyên
+  const act = list.filter(x=>activeOn(x, next.k)).map(x=>x.n);
+  if(!act.length) return keep;
+  const cur = keep.filter(s=>s.from <= next.k).pop() || keep[0];
+  const who = next.autoLead || next.lead || cur.first, r = cur.ring, at = r.findIndex(x=>same(x, who));
+  let first = null;
+  if(at >= 0) for(let t = 0; t < r.length; t++){ const c = r[(at + t) % r.length]; if(act.some(n=>same(n, c))){ first = act.find(n=>same(n, c)); break; } }
+  if(!first) first = act[0];
+  if(r.join('|') === act.join('|') && same(first, who)) return keep;   // vòng không đổi
+  return keep.filter(s=>s.from < next.k).concat([{from: next.k, first, ring: act}]);
+}
+// Lead các buổi còn trong bảng phân công + lượt kế tiếp, nếu lưu danh sách này
+function memLeadPlan(list){
+  const segs = leadSegmentsAfter(list); if(!segs) return null;
+  const now = nowMs(), sched = nhipSchedule().map(s=>({k:s.k, coach:s.coach, lead:s.lead}));
+  const st = assignAutoLeads(sched, segs);
+  const rows = sched.filter(s=>s.k >= segs[0].from && keyToMs(s.k) + 6*3600000 > now).map(s=>({k:s.k, coach:s.coach, lead: s.coach ? s.lead : s.autoLead}));
+  const next = st && st.ring.length && st.i0 >= 0 ? st.ring[(st.i0 + st.j) % st.ring.length] : '';
+  return {rows, next};
+}
+function memSave(){
+  if(!memGuard()) return;
+  const list = memClean(memDraft()), today = memToday();
+  const ring = list.filter(x=>activeOn(x, today)).map(x=>x.n);
+  if(ring.length < 2){ toast('Vòng cần ít nhất 2 người đang tham gia.'); return; }
+  const segs = leadSegmentsAfter(list);
+  const lefts = list.filter(x=>x.to).map(x=>x.n+' nghỉ từ '+fmtDMs(keyToMs(x.to)));
+  const news = list.filter(x=>x.from && x.from > today).map(x=>x.n+' bắt đầu '+fmtDMs(keyToMs(x.from)));
+  if(!confirm('Lưu danh sách thành viên cho cả đội?\n\nVòng đệ nhị thân: '+ring.concat([ring[0]]).join(' → ')
+    + (lefts.length ? '\nNghỉ: '+lefts.join(', ') : '') + (news.length ? '\nSắp vào: '+news.join(', ') : ''))) return;
+  const old = {config: Object.assign({}, STATE.data.config), names: (STATE.data.presetNames||[]).slice()};
+  const value = JSON.stringify(list), lead = segs ? JSON.stringify(segs) : '';
+  const names = list.filter(x=>!x.to || x.to > today).map(x=>x.n);          // màn "Bạn là ai?": người đang / sắp tham gia
+  const patch = {MEMBERS: value, BUDDY_RING: ring.join(', ')};
+  if(lead) patch.LEAD_RING = lead;
+  STATE.data.config = Object.assign({}, STATE.data.config, patch);
+  STATE.data.presetNames = names; STATE.memDraft = null; STATE.memEdited = false; STATE.memLeaveFor = null;
+  STATE._dataRev = (STATE._dataRev||0) + 1;
+  saveCache();
+  queuedPost({type:'config', op:'setMembers', by:STATE.member, members:value, ring:ring.join(', '), names, lead}).then(res=>{
+    if(res && res.ok){ toast('✓ Đã lưu danh sách thành viên cho cả đội.'); return; }
+    STATE.data.config = old.config; STATE.data.presetNames = old.names; STATE.memDraft = list.map(x=>Object.assign({}, x)); STATE.memEdited = true;
+    STATE._dataRev = (STATE._dataRev||0) + 1; saveCache();
+    toast(res && res.error==='unknown_op' ? 'Máy chủ chưa có Code.gs v2.13.6 — dán Code.gs mới, chọn Phiên bản mới rồi bấm Lưu lại.'
+      : (res && res.error==='forbidden' ? 'Chỉ '+adminNames()+' sửa được danh sách thành viên.' : 'Chưa lưu được danh sách — đã hoàn tác, bấm Lưu lại.'));
+    renderAll();
+  });
+  toast('Đang lưu danh sách thành viên...');
+  renderAll();
+}
+function renderMembersTab(){
+  const can = memCanEdit(), list = can ? memDraft() : rosterAll().map(x=>Object.assign({}, x));
+  const today = memToday(), saved = rosterSaved(), changed = can && memChanged();
+  const actI = memActiveIdx(list), leftI = list.map((x,i)=>i).filter(i=>memIsLeft(list[i]));
+  const ringNow = actI.map(i=>list[i]).filter(x=>activeOn(x, today)).map(x=>x.n);
+  const sk = journalSeedFrom(), startTxt = sk==='9999-12-31' ? 'ngày bắt đầu của đội' : 'đầu kỳ, '+fmtDMs(keyToMs(sk));
+  const nextOf = n => { const i = ringNow.findIndex(x=>same(x,n)); return (i<0 || ringNow.length<2) ? '' : ringNow[(i+1)%ringNow.length]; };
+  const me = STATE.member, myB = nextOf(me);
+  const chain = ringNow.length ? `<div class="ring-chain">${ringNow.concat([ringNow[0]]).map(n=>`<span class="ring-node ${same(n,me)?'me':(myB && same(n,myB)?'buddy':'')}" style="--c:${memberColor(n)}">${esc(n)}</span>`).join('<span class="ring-arr">→</span>')}</div>` : '';
+  const row = (i, pos) => {
+    const x = list[i], fresh = can && memIsNew(x), future = x.from && x.from > today, to = nextOf(x.n);
+    const top = `<div class="mb-top"><span class="ring-no">${pos+1}</span>${memberBadge(x.n)}`
+      + `<span class="mb-to">${future ? 'vào vòng từ <strong>'+fmtDMs(keyToMs(x.from))+'</strong>' : (to ? 'đệ nhị thân → <strong>'+esc(to)+'</strong>' : '')}</span>${fresh ? '<span class="mb-tag new">mới, chưa lưu</span>' : ''}</div>`;
+    const fromTxt = x.from ? 'Tính kỷ luật từ <strong>'+fmtDMs(keyToMs(x.from))+'</strong>' : 'Tính kỷ luật từ '+esc(startTxt);
+    const leaving = x.to ? ` · <span class="mb-tag">nghỉ từ ${fmtDMs(keyToMs(x.to))}</span>` : '';
+    const editing = can && STATE.memFromFor===i;
+    const line = `<div class="mb-line"><span class="mb-from">${fromTxt}${leaving}</span>${can && !editing ? `<button class="wk-link mb-link" onclick="memEditFrom(${i})" aria-label="Sửa ngày bắt đầu của ${esc(x.n)}">Sửa ngày</button>` : ''}</div>`;
+    const fromEdit = editing ? `<div class="mb-leave"><label for="mb_from_${i}">${esc(x.n)} tính kỷ luật từ</label><input type="date" id="mb_from_${i}" value="${esc(x.from || (sk!=='9999-12-31' ? sk : today))}">`
+      + `<button class="btn btn-gold btn-sm" onclick="memFromOk(${i})">Xong</button><button class="btn btn-ghost btn-sm" onclick="memFromCancel()">Huỷ</button></div>` : '';
+    const acts = can ? `<div class="mb-acts"><span class="step-move"><button aria-label="Đưa ${esc(x.n)} lên trước" title="Lên" onclick="memMove(${i},-1)" ${pos===0?'disabled':''}>↑</button><button aria-label="Đưa ${esc(x.n)} xuống sau" title="Xuống" onclick="memMove(${i},1)" ${pos===actI.length-1?'disabled':''}>↓</button></span>`
+      + (fresh ? `<button class="btn btn-ghost btn-sm" onclick="memRemoveNew(${i})">✕ Bỏ</button>`
+        : (x.to ? `<button class="btn btn-ghost btn-sm" onclick="memBack(${i})">Huỷ ngày nghỉ</button>` : `<button class="btn btn-ghost btn-sm" onclick="memAskLeave(${i})">Cho nghỉ</button>`)) + `</div>` : '';
+    const leave = can && STATE.memLeaveFor===i ? `<div class="mb-leave"><label for="mb_to_${i}">${esc(x.n)} nghỉ từ ngày</label><input type="date" id="mb_to_${i}" value="${today}">`
+      + `<button class="btn btn-gold btn-sm" onclick="memLeaveOk(${i})">Xác nhận</button><button class="btn btn-ghost btn-sm" onclick="memLeaveCancel()">Huỷ</button>`
+      + `<div class="rc-sub" style="flex-basis:100%">Từ ngày này app không tính nhật ký, Kaizen, ghi nhận cho ${esc(x.n)}. Dữ liệu cũ và khoản chưa gieo vẫn giữ.</div></div>` : '';
+    return `<div class="mb-row">${top}${line}${fromEdit}${acts}${leave}</div>`;
+  };
+  const leftRow = i => {
+    const x = list[i], L = (saved && memberOf(x.n)) ? ledger(x.n) : null;
+    return `<div class="mb-row"><div class="mb-top">${memberBadge(x.n)}<span class="mb-to">nghỉ từ <strong>${fmtDMY(keyToMs(x.to))}</strong>${L && L.balance > 0 ? ' · còn '+money(L.balance)+' chưa gieo' : ''}</span></div>`
+      + (can ? `<div class="mb-acts"><button class="btn btn-ghost btn-sm" onclick="memBack(${i})">Cho quay lại</button></div>` : '') + `</div>`;
+  };
+  const plan = can && changed ? memLeadPlan(memClean(list)) : null;
+  const head = `<div class="rp-head"><div class="rp-h1">👥 Thành viên</div>
+      <div class="rc-sub">Đệ nhị thân là người đứng sau mình trong vòng: mỗi thứ Năm mình ghi nhận người đó, mỗi ngày 12h–13h mình nhắc người đó. Người cuối vòng ghi nhận người đầu. Lead tuần cũng xoay theo vòng này.</div>
+      ${chain}
+      ${can && !saved ? `<div class="mb-note">Danh sách này chưa được lưu: lấy từ vòng ghi nhận hiện tại và đã điền sẵn ngày nghỉ theo cấu hình đội. Kiểm lại rồi bấm <strong>💾 Lưu cho cả đội</strong>.</div>` : ''}
+    </div>`;
+  const actHtml = `<section class="rp-section"><div class="rp-sec-title">Đang tham gia <span class="rc-dg-n">${actI.length}</span></div>${actI.map((i,pos)=>row(i,pos)).join('') || '<div class="empty-note">Chưa có ai.</div>'}</section>`;
+  const leftHtml = leftI.length ? `<section class="rp-section"><div class="rp-sec-title">Đã nghỉ <span class="rc-dg-n">${leftI.length}</span></div>${leftI.map(leftRow).join('')}</section>` : '';
+  const addHtml = can ? `<section class="rp-section"><div class="rp-sec-title">＋ Thêm thành viên</div>
+      <div class="mb-add"><label for="mb_new_name">Tên<input id="mb_new_name" type="text" placeholder="Tên hiện trong app" autocomplete="off" value="${esc(STATE.memNewName||'')}" oninput="STATE.memNewName=this.value"></label>
+      <label for="mb_new_from">Tính kỷ luật từ<input id="mb_new_from" type="date" value="${esc(STATE.memNewFrom||today)}" onchange="STATE.memNewFrom=this.value"></label></div>
+      <button class="btn btn-teal btn-block" style="margin-top:10px" onclick="memAdd()">＋ Thêm vào cuối vòng</button>
+      <div class="rc-sub" style="margin-top:6px">Trước ngày bắt đầu, app không tính kỷ luật cho người mới. Đổi chỗ trong vòng bằng ↑ ↓.</div></section>` : '';
+  const leadHtml = plan && plan.rows.length ? `<section class="rp-section"><div class="rp-sec-title">🧭 Lead tuần sau khi lưu</div>
+      <div class="rc-sub" style="margin-top:6px">Các buổi đã qua giữ nguyên. Buổi có 🎓 Coach thì Coach kiêm Lead.</div>
+      <ul class="mb-lead">${plan.rows.map(s=>`<li><span>Thứ 3 ${fmtDMs(keyToMs(s.k))}</span><strong>${s.coach ? '🎓 ' : ''}${esc(s.lead || '—')}</strong></li>`).join('')}${plan.next ? `<li><span>Lượt kế tiếp, sau bảng phân công</span><strong>${esc(plan.next)}</strong></li>` : ''}</ul></section>` : '';
+  const saveHtml = can ? `<div class="ring-actions" style="margin-bottom:14px">${changed && saved ? '<button class="btn btn-ghost" onclick="memCancel()">Huỷ thay đổi</button>' : ''}<button class="btn btn-gold" onclick="memSave()" ${changed ? '' : 'disabled'}>💾 Lưu cho cả đội</button></div>`
+    : `<div class="rc-sub" style="margin:0 2px 14px">Chỉ ${esc(adminNames())} sửa được danh sách thành viên.</div>`;
+  return head + actHtml + leftHtml + addHtml + leadHtml + saveHtml;
 }
 
 /* ---- lịch sáng thứ 3 (đọc từ tài liệu Nhịp) ---- */
@@ -5954,7 +6224,7 @@ const SESSION_TYPES = {
 };
 function nhipSchedule(){
   const d = nhipDoc(); if(!d) return [];
-  const src = d.content + '\u0001' + cfg('AL_SHARE') + '\u0001' + buddyRing().join(',');
+  const src = d.content + '\u0001' + cfg('AL_SHARE') + '\u0001' + buddyRing().join(',') + '\u0001' + cfg('LEAD_RING') + '\u0001' + cfg('MEMBERS');
   if(STATE._schedSrc === src && STATE._sched) return STATE._sched;
   const now = nowMs(), y0 = vnD(now).getUTCFullYear(), out = [];
   String(d.content).split(/\r?\n/).forEach(line=>{
@@ -5975,18 +6245,41 @@ function nhipSchedule(){
   return out;
 }
 // v2.13.3: Lead tuần xoay theo vòng ghi nhận (vòng đệ nhị thân) từ TEAM.LEAD_RING.from
-function leadRingOn(){ const L = (typeof TEAM!=='undefined' && TEAM.LEAD_RING) || null; return !!(L && L.from && L.first); }
+// v2.13.6: vòng Lead theo ĐOẠN (Config LEAD_RING = JSON [{from, first, ring}]). Mỗi lần đổi danh sách thành viên,
+// app thêm một đoạn mới từ buổi không có Coach sắp tới, tiếp tục từ người lẽ ra làm Lead buổi đó (bỏ qua người đã nghỉ),
+// nên Lead các buổi đã qua giữ nguyên. Chưa có đoạn nào → một đoạn từ TEAM.LEAD_RING với vòng của ngày bắt đầu.
+function leadSegments(){
+  let segs = [];
+  const raw = cfg('LEAD_RING');
+  if(raw){ try { const a = JSON.parse(raw); if(Array.isArray(a)) segs = a.filter(s=>s && dk10(s.from) && s.first).map(s=>({from:dk10(s.from), first:nfc(s.first), ring:Array.isArray(s.ring) && s.ring.length ? s.ring.map(nfc).filter(Boolean) : null})); } catch(e){} }
+  if(!segs.length){ const L = (typeof TEAM!=='undefined' && TEAM.LEAD_RING) || null; if(L && L.from && L.first) segs = [{from:L.from, first:nfc(L.first), ring:null}]; }
+  return segs.sort((a,b)=>a.from.localeCompare(b.from));
+}
+function segRing(seg){ return seg.ring || ringAt(seg.from); }
+function leadRingOn(){ return leadSegments().length > 0; }
+function leadFrom(){ const s = leadSegments(); return s.length ? s[0].from : '9999-12-31'; }
+// gán Lead tự xoay (autoLead) cho các buổi không có Coach, theo các đoạn của vòng Lead
+function assignAutoLeads(out, segs){
+  if(!segs.length) return;
+  let si = -1, j = 0, ring = [], i0 = -1;
+  out.forEach(s=>{
+    if(s.k < segs[0].from) return;
+    let ns = si; while(ns + 1 < segs.length && segs[ns + 1].from <= s.k) ns++;
+    if(ns !== si){ si = ns; j = 0; ring = segRing(segs[si]); i0 = ring.findIndex(x=>same(x, segs[si].first)); }
+    if(s.coach || !ring.length || i0 < 0) return;   // buổi 🎓 Coach: Coach kiêm Lead, vòng không tính lượt
+    s.autoLead = ring[(i0 + j) % ring.length]; j++;
+  });
+  return {ring, i0, j};
+}
 function applyLeadRing(out){
-  if(!leadRingOn()) return;
-  const L = TEAM.LEAD_RING, ring = buddyRing(), i0 = ring.findIndex(x=>same(x, L.first));
-  if(!ring.length || i0 < 0) return;
+  const segs = leadSegments();
+  if(!segs.length) return;
   const over = shareCfg().lead;
-  let j = 0;
+  assignAutoLeads(out, segs);
   out.forEach((s, i)=>{
-    if(s.k < L.from) return;                       // buổi cũ: giữ đúng bảng
+    if(s.k < segs[0].from) return;                 // buổi cũ: giữ đúng bảng
     s.tableLead = s.lead; s.tableSec = s.sec;
-    if(!s.coach){                                  // buổi 🎓 Coach: Coach kiêm Lead, vòng không tính lượt
-      s.autoLead = ring[(i0 + j) % ring.length]; j++;
+    if(!s.coach && s.autoLead){
       s.leadSet = !!(over[s.k] && isValidRingName(over[s.k]));
       s.lead = s.leadSet ? over[s.k] : s.autoLead;
     }
@@ -6065,8 +6358,8 @@ function renderShareModal(){
 }
 /* v2.13.3: lịch Lead tuần (vòng ghi nhận) — Lead buổi 🔧 là người 🎤 chia sẻ AL */
 function renderLeadModal(){
-  const L = TEAM.LEAD_RING, ring = buddyRing(), can = canEditShare();
-  const rows = nhipSchedule().filter(s=>s.k >= L.from && keyToMs(s.k) + 6*3600000 > nowMs());   // buổi chưa xong (đến hết 6h00)
+  const ring = buddyRing(), can = canEditShare(), segs = leadSegments(), L = segs[segs.length - 1];
+  const rows = nhipSchedule().filter(s=>s.k >= segs[0].from && keyToMs(s.k) + 6*3600000 > nowMs());   // buổi chưa xong (đến hết 6h00)
   const body = rows.length ? rows.map(s=>{
     const T = SESSION_TYPES[s.type], sub = [s.type==='ops' && shareOn() ? '🎤 Lead chia sẻ AL' : '', s.sec ? 'Thư ký ' + esc(s.sec) : ''].filter(Boolean).join(' · ');
     const pick = s.coach ? `<div class="sh-fix"><strong>🎓 ${esc(s.lead)}</strong><div class="rp-muted">Coach kiêm Lead</div></div>`
@@ -6104,7 +6397,7 @@ function saveShare(){
 
 function saveLeadPlan(){
   const c = shareCfg(), lead = Object.assign({}, c.lead);
-  nhipSchedule().filter(s=>s.k >= TEAM.LEAD_RING.from && keyToMs(s.k) + 6*3600000 > nowMs() && !s.coach).forEach(s=>{
+  nhipSchedule().filter(s=>s.k >= leadFrom() && keyToMs(s.k) + 6*3600000 > nowMs() && !s.coach).forEach(s=>{
     const el = document.getElementById('ld_'+s.k); if(!el) return;
     if(el.value) lead[s.k] = el.value; else delete lead[s.k];
   });

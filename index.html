@@ -21,6 +21,7 @@ var TEAM = {
   MEMBERS_HINT: {'Ngân': {to:'2026-12-07'}},  // v2.13.6: chỉ để điền sẵn màn 👥 Thành viên lần đầu (Ngân nghỉ từ 07/12). Lưu danh sách xong thì bỏ dòng này cũng được
   AL_SHARE: {from:'2026-11-24', first:'Huy'},  // chia sẻ kiến thức AL ở buổi 🔧 Sinh hoạt vận hành (có dòng 🎤 trên thẻ 📅); bỏ dòng này = không dùng
   LEAD_RING: {from:'2026-11-24', first:'Huy'}, // v2.13.3: Lead tuần xoay theo vòng ghi nhận từ buổi này, người đầu là first; buổi có 🎓 Coach thì Coach kiêm Lead (không tính lượt). Lead buổi 🔧 là người 🎤 chia sẻ AL. Bỏ dòng này = Lead, Thư ký đọc nguyên từ bảng, người chia sẻ xoay riêng như v2.13
+  JOURNAL_ROLL: '2026-12-16',    // v2.13.7: từ ngày nhật ký này, một ngày tính từ 18:00 hôm trước đến trước 18:00 hôm đó (ghi từ 18:00 là bài của ngày hôm sau, không còn "ghi muộn"); bỏ dòng này = luật cũ
   KAIZEN: true,                  // true = có tab 📝 Kaizen nhóm (hạn 24:00 thứ Hai, tính kỷ luật + gieo hạt); bỏ dòng này = không dùng
   FILE_SLUG: 'lam-chu-su-hoc'    // tên file sao lưu
 };
@@ -1168,7 +1169,7 @@ html body input:not([type=checkbox]):not([type=radio]):not([type=range]),html bo
    Backend: Google Apps Script Web App (Sheet làm database)
    ============================================================ */
 
-const APP_VERSION = 'v2.13.6'; // v2.13.6 (13/12): ☰ › 👥 Thành viên — thêm người, cho nghỉ, xếp vòng đệ nhị thân ngay trong app (không sửa code); kỷ luật chỉ tính trong khoảng tham gia; vòng Lead giữ đúng các buổi đã qua; Ngân nghỉ từ 07/12; nhật ký tuần thêm phần "vấn đề cũ, có viết thêm trong tuần" · v2.13.5 (27/11): Nhật ký tuần (phiếu ghi nhận + Kaizen) tính theo ngày tạo thẻ vấn đề — ghi rõ từ ngày nào đến ngày nào, chỉ vấn đề tạo trong tuần xếp theo ngày tạo, câu hỏi · hành động · bài học nằm dưới vấn đề của nó và có ngày, bảng tổng quan khớp số · v2.13.4 (24/11): gợi ý 7 dạng câu hỏi (3 Động lực · 3 Năng lực · 1 Thăm dò) trên ô câu hỏi · v2.13.3 (24/11): Lead tuần xoay theo vòng ghi nhận (đệ nhị thân), Coach kiêm Lead, Lead buổi 🔧 là người 🎤 chia sẻ AL, Thư ký = Lead buổi trước · v2.13.2 (16/11): bộ màu Đêm xanh than gom vào :root · vùng chạm 44px · chữ ≥ 12px, nội dung 16px · tên cho nút ký hiệu · bỏ khoá phóng to · giảm chuyển động
+const APP_VERSION = 'v2.13.7'; // v2.13.7 (15/12): nhật ký cuốn ngày lúc 18:00 — ghi từ 18:00 là bài của ngày hôm sau (TEAM.JOURNAL_ROLL); sửa thẻ buổi tối cũng được nhớ; người đã nghỉ không còn ở báo cáo và sổ gieo hạt · v2.13.6 (13/12): ☰ › 👥 Thành viên — thêm người, cho nghỉ, xếp vòng đệ nhị thân ngay trong app (không sửa code); kỷ luật chỉ tính trong khoảng tham gia; vòng Lead giữ đúng các buổi đã qua; Ngân nghỉ từ 07/12; nhật ký tuần thêm phần "vấn đề cũ, có viết thêm trong tuần" · v2.13.5 (27/11): Nhật ký tuần (phiếu ghi nhận + Kaizen) tính theo ngày tạo thẻ vấn đề — ghi rõ từ ngày nào đến ngày nào, chỉ vấn đề tạo trong tuần xếp theo ngày tạo, câu hỏi · hành động · bài học nằm dưới vấn đề của nó và có ngày, bảng tổng quan khớp số · v2.13.4 (24/11): gợi ý 7 dạng câu hỏi (3 Động lực · 3 Năng lực · 1 Thăm dò) trên ô câu hỏi · v2.13.3 (24/11): Lead tuần xoay theo vòng ghi nhận (đệ nhị thân), Coach kiêm Lead, Lead buổi 🔧 là người 🎤 chia sẻ AL, Thư ký = Lead buổi trước · v2.13.2 (16/11): bộ màu Đêm xanh than gom vào :root · vùng chạm 44px · chữ ≥ 12px, nội dung 16px · tên cho nút ký hiệu · bỏ khoá phóng to · giảm chuyển động
 const SK = TEAM.STORE;                       // tiền tố mọi khoá localStorage
 // Máy chủ: link dán riêng trên máy này (menu › Máy chủ) thắng link gắn sẵn trong TEAM.API_URL
 let API_URL = (function(){ try { return localStorage.getItem(SK+'api') || TEAM.API_URL || ''; } catch(e){ return TEAM.API_URL || ''; } })();
@@ -1284,10 +1285,12 @@ async function apiPost(payload){
 // Every status change in the app goes through createRecord/updateRecord,
 // so doing it here guarantees no call site is missed.
 // "touches": t<ISO>,<ISO>,… — mỗi ngày (giờ VN) giữ một mốc là lần sửa sớm nhất của ngày đó
+// v2.13.7: mỗi NỬA ngày (trước 18:00 / từ 18:00) một mốc, để lần sửa buổi tối được tính cho ngày nhật ký hôm sau
+function touchBucket(t){ return dayKey(t) + (vnHour(t) >= 18 ? 'b' : 'a'); }
 function touchList(v){ return String(v===undefined||v===null?'':v).replace(/^['t]+/,'').split(',').map(x=>x.trim()).filter(x=>toMs(x)!==null); }
 function addTouch(cur, iso){
-  const list = touchList(cur), k = dayKey(toMs(iso));
-  if(!list.some(x=>dayKey(toMs(x))===k)) list.push(iso);
+  const list = touchList(cur), k = touchBucket(toMs(iso));
+  if(!list.some(x=>touchBucket(toMs(x))===k)) list.push(iso);
   return list.length ? 't'+list.join(',') : '';
 }
 function stampPatch(type, prev, patch){
@@ -3779,8 +3782,9 @@ function periodDays(P){
 function reportMembers(P){
   // v2.13.6: đã lưu danh sách thành viên → chỉ người trong danh sách có tham gia trong khoảng đang xem
   if(rosterSaved()){
-    const sK = P ? dayKey(P.s) : dayKey(nowMs()), eK = P ? dayKey(P.e) : dayKey(nowMs() + DAY_MS);
-    return rosterAll().filter(x=>(!x.from || x.from < eK) && (!x.to || x.to > sK)).map(x=>x.n).filter(n=>!isAdminOnly(n));
+    // v2.13.7 (Nhưỡng chốt 15/12): người đã nghỉ (ngày nghỉ ≤ hôm nay) không hiện ở mọi bảng, mọi kỳ
+    const sK = P ? dayKey(P.s) : dayKey(nowMs()), eK = P ? dayKey(P.e) : dayKey(nowMs() + DAY_MS), tK = dayKey(nowMs());
+    return rosterAll().filter(x=>!(x.to && x.to <= tK)).filter(x=>(!x.from || x.from < eK) && (!x.to || x.to > sK)).map(x=>x.n).filter(n=>!isAdminOnly(n));
   }
   const set = new Set();
   (STATE.data.presetNames||[]).forEach(n=>{ if(isValidMember(n)) set.add(nfc(n)); });
@@ -3815,7 +3819,7 @@ function memberMetrics(m, s, e, events){
   const lrn = (D.learnings||[]).filter(l=>same(l.member,m));
   const bps = (D.bestPractices||[]).filter(b=>same(b.member,m));
   const r = { member:m };
-  r.activeDays   = new Set(events.filter(x=>x.m===m && inP(x.t)).map(x=>dayKey(x.t))).size;
+  r.activeDays   = new Set(events.filter(x=>x.m===m && inP(x.t)).map(x=>jdayKey(x.t))).size;
   r.problems     = probs.filter(p=>inP(toMs(p.createdAt))).length;
   r.problemsDone = probs.filter(p=>inP(doneTs(p))).length;
   r.selfQ        = qs.filter(q=>!isCrossQ(q) && same(q.askedBy||q.member,m) && inP(toMs(q.createdAt))).length;
@@ -3884,10 +3888,19 @@ function memberAlerts(m, events, P){
 // • One missed day keeps the chain (not counted); two missed days in a row
 //   break it. Today is "pending" until 18:00.
 const CUTOFF_HOUR = 18;
+// v2.13.7 — luật cuốn ngày (Nhưỡng chốt 15/12): TEAM.JOURNAL_ROLL = ngày nhật ký đầu tiên theo luật mới.
+// Từ 18:00 hôm trước ngày đó, mỗi ghi chép thuộc ngày nhật ký = ngày của (giờ VN + 6 tiếng):
+// 17:59 thứ Ba → thứ Ba; 18:00 thứ Ba → thứ Tư. Ghi chép nào cũng đúng hạn cho ngày của nó (không còn ⏰).
+const ROLL_SHIFT = (24-CUTOFF_HOUR)*3600000;
+function rollKey(){ const v = (typeof TEAM!=='undefined' && TEAM.JOURNAL_ROLL) || ''; return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : ''; }
+function rollStartMs(){ const k = rollKey(); return k ? keyToMs(k) - ROLL_SHIFT : Infinity; }
+function isRolled(t){ return t !== null && t !== undefined && t >= rollStartMs(); }
+function jdayKey(t){ return isRolled(t) ? dayKey(t + ROLL_SHIFT) : dayKey(t); }
 function cfg(k){ return String(((STATE.data||{}).config||{})[k] || '').trim(); }
 function cfgDate(k){ const v = cfg(k); return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '9999-12-31'; }
 function rule18From(){ return cfgDate('RULE18_FROM'); }
 function isOnTimeEntry(t){
+  if(isRolled(t)) return true;                       // v2.13.7: luật cuốn ngày — đúng hạn cho ngày nhật ký của nó
   const k = dayKey(t);
   if(k < rule18From()) return true;
   // v2.12: khoảng khoan hồng (LENIENT_FROM → LENIENT_TO, máy chủ ghi khi đội "bắt đầu lại"): có ghi chép là đúng hạn
@@ -3899,7 +3912,7 @@ function dayStatusMap(m, events){
   const map = {};
   events.forEach(x=>{
     if(x.m!==m) return;
-    const k = dayKey(x.t), ok = isOnTimeEntry(x.t);
+    const k = jdayKey(x.t), ok = isOnTimeEntry(x.t);
     const cur = map[k] || (map[k] = {st:'late', n:0, first:null, firstLate:null});
     cur.n++;
     if(ok){ cur.st = 'ok'; if(cur.first===null || x.t<cur.first) cur.first = x.t; }
@@ -4085,7 +4098,11 @@ function renderLeaderboard(lb, days){
     let tail = '';
     if(ruleOn){
       const left = sod(now).getTime() + CUTOFF_HOUR*3600000 - now;
-      tail = left>0 ? ` · còn <strong>${fmtLeft(left)}</strong> đến 18:00` : ' · đã qua 18:00';
+      if(left>0) tail = ` · còn <strong>${fmtLeft(left)}</strong> đến 18:00`;
+      else if(isRolled(now)){
+        const tmr = sod(now).getTime() + DAY_MS, tmrK = dayKey(tmr), n = lb.filter(r=>r.valid.has(tmrK)).length;
+        tail = ` · đã qua 18:00 — ghi từ giờ là bài của <strong>${dgDay(tmr, true)}</strong> (đã có ${n}/${lb.length} người)`;
+      } else tail = ' · đã qua 18:00';
     }
     summary = `<div class="lb-summary">Hôm nay ghi đúng giờ: <strong>${okToday}/${lb.length}</strong> người${tail}</div>`;
   }
@@ -4095,7 +4112,7 @@ function renderLeaderboard(lb, days){
   return `<div class="lb-card">
     ${summary}
     <div class="lb-scroll"><table class="lb">${head}${body}</table></div>
-    <div class="lb-rule">🔥 <strong>Streak</strong> = số ngày ghi chép hợp lệ liên tiếp. Ngày hợp lệ = có ít nhất 1 ghi chép <strong>trước 18:00</strong> (giờ VN); đã ghi trước 18:00 thì sửa lại sau 18:00 vẫn đúng hạn. Nghỉ lẻ <strong>1 ngày</strong> vẫn giữ chuỗi; nghỉ <strong>2 ngày liền</strong> thì chuỗi về 0. · ✓ đúng giờ · ⏰ ghi sau 18:00 (không tính, coi như nghỉ) · ✕ chưa ghi · … hôm nay còn hạn · 🛡 ngày miễn (không tính, không làm đứt chuỗi) · <strong>OFF</strong> ngày nghỉ trong tuần: mỗi tuần ngày thiếu đầu tiên tự được nghỉ, không tính tiền, không đứt chuỗi. · (·) trước ngày bắt đầu tính kỷ luật: không tính. · 💬 cột thứ Năm: ghi nhận đồng đội${kzc ? ' · 📝 cột thứ Hai: Kaizen, hạn 24:00' : ''} (mỗi việc tối đa nghỉ 1 lần/tháng). ${ruleNote} Bấm vào tên để xem chi tiết.</div>
+    <div class="lb-rule">🔥 <strong>Streak</strong> = số ngày ghi chép hợp lệ liên tiếp. Ngày hợp lệ = có ít nhất 1 ghi chép <strong>trước 18:00</strong> (giờ VN); đã ghi trước 18:00 thì sửa lại sau 18:00 vẫn đúng hạn.${rollKey() ? ` <strong>Từ ${fmtDMs(keyToMs(rollKey()))}:</strong> ngày nhật ký tính từ 18:00 hôm trước đến trước 18:00 hôm đó — viết hoặc sửa thẻ từ 18:00 là bài của ngày hôm sau.` : ''} Nghỉ lẻ <strong>1 ngày</strong> vẫn giữ chuỗi; nghỉ <strong>2 ngày liền</strong> thì chuỗi về 0. · ✓ đúng giờ · ⏰ ghi sau 18:00 (không tính, coi như nghỉ${rollKey() ? '; chỉ có ở các ngày trước '+fmtDMs(keyToMs(rollKey())) : ''}) · ✕ chưa ghi · … hôm nay còn hạn · 🛡 ngày miễn (không tính, không làm đứt chuỗi) · <strong>OFF</strong> ngày nghỉ trong tuần: mỗi tuần ngày thiếu đầu tiên tự được nghỉ, không tính tiền, không đứt chuỗi. · (·) trước ngày bắt đầu tính kỷ luật: không tính. · 💬 cột thứ Năm: ghi nhận đồng đội${kzc ? ' · 📝 cột thứ Hai: Kaizen, hạn 24:00' : ''} (mỗi việc tối đa nghỉ 1 lần/tháng). ${ruleNote} Bấm vào tên để xem chi tiết.</div>
   </div>`;
 }
 
@@ -4769,13 +4786,8 @@ function thuOnOrAfter(t){ const d = sod(t); return addDays(d, (4 - vnDow(d) + 7)
 // v2.13.6: người đang tham gia + người đã nghỉ còn khoản chưa gieo (để không mất khoản cũ)
 let _seedMemo = {sig:'', v:[]};
 function seedMembers(){
-  const act = buddyRing();
-  if(!rosterSaved()) return act;
-  const sig = [STATE._dataRev||0, dayKey(nowMs()), cfg('MEMBERS'), (STATE.data.seeds||[]).length].join('|');
-  if(_seedMemo.sig === sig) return _seedMemo.v;
-  const owing = rosterAll().filter(x=>x.to && !act.some(n=>same(n, x.n)) && ledger(x.n).balance > 0).map(x=>x.n);
-  _seedMemo = {sig, v: act.concat(owing)};
-  return _seedMemo.v;
+  // v2.13.7 (Nhưỡng chốt 15/12): chỉ người đang tham gia; người đã nghỉ không còn ở sổ gieo hạt, kể cả khoản chưa gieo
+  return buddyRing();
 }
 function inSeedScope(m){ return seedMembers().some(x=>same(x,m)); }
 function exemptCell(m, k){
@@ -6187,12 +6199,12 @@ function renderMembersTab(){
         : (x.to ? `<button class="btn btn-ghost btn-sm" onclick="memBack(${i})">Huỷ ngày nghỉ</button>` : `<button class="btn btn-ghost btn-sm" onclick="memAskLeave(${i})">Cho nghỉ</button>`)) + `</div>` : '';
     const leave = can && STATE.memLeaveFor===i ? `<div class="mb-leave"><label for="mb_to_${i}">${esc(x.n)} nghỉ từ ngày</label><input type="date" id="mb_to_${i}" value="${today}">`
       + `<button class="btn btn-gold btn-sm" onclick="memLeaveOk(${i})">Xác nhận</button><button class="btn btn-ghost btn-sm" onclick="memLeaveCancel()">Huỷ</button>`
-      + `<div class="rc-sub" style="flex-basis:100%">Từ ngày này app không tính nhật ký, Kaizen, ghi nhận cho ${esc(x.n)}. Dữ liệu cũ và khoản chưa gieo vẫn giữ.</div></div>` : '';
+      + `<div class="rc-sub" style="flex-basis:100%">Từ ngày này app không tính nhật ký, Kaizen, ghi nhận cho ${esc(x.n)}. Dữ liệu cũ vẫn giữ; người đã nghỉ không còn hiện ở báo cáo và sổ gieo hạt.</div></div>` : '';
     return `<div class="mb-row">${top}${line}${fromEdit}${acts}${leave}</div>`;
   };
   const leftRow = i => {
-    const x = list[i], L = (saved && memberOf(x.n)) ? ledger(x.n) : null;
-    return `<div class="mb-row"><div class="mb-top">${memberBadge(x.n)}<span class="mb-to">nghỉ từ <strong>${fmtDMY(keyToMs(x.to))}</strong>${L && L.balance > 0 ? ' · còn '+money(L.balance)+' chưa gieo' : ''}</span></div>`
+    const x = list[i];
+    return `<div class="mb-row"><div class="mb-top">${memberBadge(x.n)}<span class="mb-to">nghỉ từ <strong>${fmtDMY(keyToMs(x.to))}</strong></span></div>`
       + (can ? `<div class="mb-acts"><button class="btn btn-ghost btn-sm" onclick="memBack(${i})">Cho quay lại</button></div>` : '') + `</div>`;
   };
   const plan = can && changed ? memLeadPlan(memClean(list)) : null;
